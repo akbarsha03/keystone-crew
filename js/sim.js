@@ -9,17 +9,57 @@ const agentStepSets = [
   ['Attached preview to item', 'Updated checklist items', 'Moving to In review — ready for human approval'],
 ];
 
+const TYPE_AGENT_MAP = {
+  'Dashboard': 'agent-builder',
+  'Report': 'agent-builder',
+  'Pipeline': 'agent-pipeline',
+  'Form app': 'agent-builder',
+  'Question': 'agent-docs',
+};
+
+export function autoAssignAgent(item, agents) {
+  const preferred = TYPE_AGENT_MAP[item.type];
+  if (preferred) {
+    const a = agents.find(ag => ag.id === preferred && !ag.paused);
+    if (a) return a;
+  }
+  return agents.find(a => a.status === 'idle' && !a.paused) || agents.find(a => !a.paused) || agents[0];
+}
+
 export function runAgentSim(itemId, onStep) {
   const state = getState();
   const item = state.items.find(i => i.id === itemId);
   if (!item) return;
 
   const agents = state.agents.filter(a => !a.paused);
-  const agent = agents.find(a => a.id === item.assigneeId) || agents[0];
+  const agent = agents.find(a => a.id === item.assigneeId) || autoAssignAgent(item, agents) || agents[0];
   if (!agent) return;
 
   const runId = `run-sim-${++runCounter}`;
   const started = Date.now();
+
+  const autoDesc = !item.description?.trim()
+    ? `Agent summary: This ${item.type.toLowerCase()} item has been analysed against the connected knowledge sources. The recommended approach is to source data from the available Databricks and Snowflake connections, following the metric definitions in Knowledge.`
+    : item.description;
+
+  const autoChecklist = item.checklist?.length
+    ? item.checklist
+    : [
+        { id: `ac-${runCounter}-1`, text: 'Verify data source connections', done: false },
+        { id: `ac-${runCounter}-2`, text: 'Generate initial output', done: false },
+        { id: `ac-${runCounter}-3`, text: 'Human review and approval', done: false },
+      ];
+
+  const ksToAttach = item.knowledgeSources?.length
+    ? item.knowledgeSources
+    : state.knowledgeSources.filter(s => s.status === 'healthy').slice(0, 2).map(s => s.id);
+
+  updateItem(itemId, {
+    description: autoDesc,
+    checklist: autoChecklist,
+    knowledgeSources: ksToAttach,
+    assigneeId: item.assigneeId || agent.id,
+  });
 
   addRun({
     id: runId,

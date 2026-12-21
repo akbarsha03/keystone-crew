@@ -169,14 +169,20 @@ export function formatRelative(ts) {
 export function avatarHtml(person, agent, size = 'md') {
   if (!person && !agent) return `<div class="avatar avatar-${size}">?</div>`;
   if (agent) {
-    return `<div class="avatar avatar-${size} avatar-agent" title="${escHtml(agent.name)}">${escHtml(agent.avatar)}<span class="ai-badge">AI</span></div>`;
+    const badgeHtml = size === 'sm' || size === 'xs' ? '' : `<span class="ai-badge">AI</span>`;
+    return `<div class="avatar avatar-${size} avatar-agent" title="${escHtml(agent.name)}">${escHtml(agent.avatar)}${badgeHtml}</div>`;
   }
   return `<div class="avatar avatar-${size}" title="${escHtml(person.name)}">${escHtml(person.avatar)}</div>`;
 }
 
 export function priorityIcon(priority) {
-  const map = { urgent: '🔴', high: '🟠', medium: '🟡', low: '🔵' };
-  return `<span class="priority-icon" title="${escHtml(priority)}">${map[priority] || '⚪'}</span>`;
+  const icons = {
+    urgent: `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 1.5L10.5 10H1.5L6 1.5z" stroke="#dc2626" stroke-width="1.5" stroke-linejoin="round" fill="none"/><path d="M6 5v2.5" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="8.75" r="0.5" fill="#dc2626"/></svg>`,
+    high: `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2.5 8.5l3.5-5 3.5 5" stroke="#d97706" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    medium: `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2.5 4.5h7M2.5 7.5h7" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+    low: `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2.5 3.5l3.5 5 3.5-5" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  };
+  return `<span class="priority-icon" title="${escHtml(priority)}">${icons[priority] || ''}</span>`;
 }
 
 export function typeChip(type) {
@@ -299,7 +305,7 @@ function renderPaletteResults(container, query) {
     results.push({ label: 'New request', sub: 'Create a new work item', action: 'new-request', icon: '+' });
   }
   if (!q || 'add source'.includes(q)) {
-    results.push({ label: 'Add source', sub: 'Connect a knowledge source', action: 'add-source', icon: '⊕' });
+    results.push({ label: 'Add source', sub: 'Connect a knowledge source', action: 'add-source', icon: '+' });
   }
 
   for (const nav of ['Board', 'Inbox', 'My work', 'Agents', 'Knowledge', 'Runs', 'Settings']) {
@@ -310,19 +316,19 @@ function renderPaletteResults(container, query) {
 
   for (const item of state.items) {
     if (!q || item.title.toLowerCase().includes(q) || item.key.toLowerCase().includes(q)) {
-      results.push({ label: item.key + ' — ' + item.title, sub: item.type, action: 'nav', value: `#/item/${item.id}`, icon: '📋' });
+      results.push({ label: item.key + ' — ' + item.title, sub: item.type, action: 'nav', value: `#/item/${item.id}`, icon: '#' });
     }
   }
 
   for (const agent of state.agents) {
     if (!q || agent.name.toLowerCase().includes(q)) {
-      results.push({ label: agent.name + ' agent', sub: agent.role, action: 'nav', value: `#/agents/${agent.id}`, icon: '🤖' });
+      results.push({ label: agent.name + ' agent', sub: agent.role, action: 'nav', value: `#/agents/${agent.id}`, icon: 'AI' });
     }
   }
 
   for (const page of state.knowledgePages) {
     if (!q || page.title.toLowerCase().includes(q)) {
-      results.push({ label: page.title, sub: 'Knowledge page', action: 'nav', value: `#/knowledge/pages/${page.id}`, icon: '📄' });
+      results.push({ label: page.title, sub: 'Knowledge page', action: 'nav', value: `#/knowledge/pages/${page.id}`, icon: 'P' });
     }
   }
 

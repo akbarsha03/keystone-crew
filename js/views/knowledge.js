@@ -82,7 +82,7 @@ function renderSources(container) {
               <td>
                 ${sourceStatusBadge(src)}
                 ${syncProgressBar(src)}
-                ${src.status === 'error' ? `<button class="btn btn-ghost btn-xs" data-action="source-view-error" data-source-id="${escHtml(src.id)}">View error</button>` : ''}
+                ${src.status === 'error' ? `<div class="error-row-btns"><button class="btn btn-ghost btn-xs" data-action="source-view-error" data-source-id="${escHtml(src.id)}">View error</button><button class="btn btn-ghost btn-xs" data-action="source-retry" data-source-id="${escHtml(src.id)}">Retry</button></div>` : ''}
               </td>
               <td class="muted">${formatRelative(src.lastSync)}</td>
               <td class="sources-actions">
@@ -137,7 +137,7 @@ function renderSearchResults(state) {
 
   return `
     <div class="search-results">
-      ${hiddenCount > 0 ? `<div class="hidden-results-notice">🔒 ${hiddenCount} result${hiddenCount > 1 ? 's' : ''} hidden — you don't have access in the source system</div>` : ''}
+          ${hiddenCount > 0 ? `<div class="hidden-results-notice">${hiddenCount} result${hiddenCount > 1 ? 's' : ''} hidden — you don't have access in the source system</div>` : ''}
       ${filtered.map(r => `
         <div class="search-result-item">
           <div class="search-result-header">
@@ -161,7 +161,8 @@ function renderPages(container, pageId) {
     return `
       <div class="page-tree-item ${isSelected ? 'selected' : ''}" style="padding-left:${level * 16 + 8}px">
         <a href="#/knowledge/pages/${page.id}" class="page-tree-link ${isSelected ? 'active' : ''}" data-action="knowledge-open-page" data-page-id="${escHtml(page.id)}">
-          ${page.type === 'synced' ? '📄' : '📝'} ${escHtml(page.title)}
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;vertical-align:middle" aria-hidden="true"><rect x="1.5" y="1" width="7" height="10" rx="1" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 4h4M3.5 6h4M3.5 8h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          ${escHtml(page.title)}
         </a>
         <div class="page-tree-actions">
           <button class="icon-btn" data-action="page-menu" data-page-id="${escHtml(page.id)}" aria-label="Page menu">⋯</button>
@@ -213,7 +214,7 @@ function renderPageContent(page) {
         <h1 class="page-view-title">${escHtml(page.title)}</h1>
         ${page.type === 'synced' ? `
           <div class="synced-badge">
-            <span>📄 Synced from ${escHtml(page.syncSource)} · ${formatRelative(page.syncedAt)}</span>
+            <span>Synced from ${escHtml(page.syncSource)} · ${formatRelative(page.syncedAt)}</span>
             <button class="btn btn-ghost btn-sm" data-action="page-open-source" data-page-id="${escHtml(page.id)}">Open in source</button>
           </div>` : `
           <button class="btn btn-secondary btn-sm" data-action="page-edit" data-page-id="${escHtml(page.id)}">✎ Edit</button>`}

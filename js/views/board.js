@@ -53,7 +53,7 @@ function cardHtml(item) {
       <div class="card-meta">
         ${priorityIcon(item.priority)}
         ${avHtml}
-        ${item.knowledgeSources.length ? `<span class="card-ks-count" title="${item.knowledgeSources.length} knowledge source(s)">📚 ${item.knowledgeSources.length}</span>` : ''}
+        ${item.knowledgeSources.length ? `<span class="card-ks-count" title="${item.knowledgeSources.length} knowledge source(s)"><svg width="11" height="11" viewBox="0 0 11 11" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle" aria-hidden="true"><rect x="1" y="1" width="6" height="8" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="3" width="6" height="8" rx="1" stroke="currentColor" stroke-width="1.5"/></svg> ${item.knowledgeSources.length}</span>` : ''}
         ${item.dueDate ? `<span class="card-due ${item.dueDate < Date.now() ? 'overdue' : ''}">${formatDate(item.dueDate)}</span>` : ''}
       </div>
     </div>`;
@@ -124,8 +124,8 @@ export function renderBoard(container) {
           </select>
         </div>
         <div class="view-toggle">
-          <button class="icon-btn ${viewMode === 'board' ? 'active' : ''}" data-action="board-view-toggle" data-view="board" aria-label="Board view" title="Board view">⊞</button>
-          <button class="icon-btn ${viewMode === 'list' ? 'active' : ''}" data-action="board-view-toggle" data-view="list" aria-label="List view" title="List view">≡</button>
+          <button class="icon-btn ${viewMode === 'board' ? 'active' : ''}" data-action="board-view-toggle" data-view="board" aria-label="Board view" title="Board view"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="4" height="12" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="7.5" y="1" width="4" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          <button class="icon-btn ${viewMode === 'list' ? 'active' : ''}" data-action="board-view-toggle" data-view="list" aria-label="List view" title="List view"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 3.5h10M2 7h10M2 10.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         </div>
       </div>
     </div>
@@ -155,8 +155,8 @@ function renderListView(container, items) {
           <input class="search-input" type="search" placeholder="Search items…" value="${escHtml(filters.search)}" data-action="board-search" aria-label="Search items">
         </div>
         <div class="view-toggle">
-          <button class="icon-btn" data-action="board-view-toggle" data-view="board" aria-label="Board view" title="Board view">⊞</button>
-          <button class="icon-btn active" data-action="board-view-toggle" data-view="list" aria-label="List view" title="List view">≡</button>
+          <button class="icon-btn" data-action="board-view-toggle" data-view="board" aria-label="Board view" title="Board view"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="4" height="12" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="7.5" y="1" width="4" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          <button class="icon-btn active" data-action="board-view-toggle" data-view="list" aria-label="List view" title="List view"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 3.5h10M2 7h10M2 10.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
         </div>
       </div>
     </div>

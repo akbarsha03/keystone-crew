@@ -1,4 +1,4 @@
-import { initStore, getState, subscribe, getCurrentUser, resetToSeed, markAllInboxRead, updateItem, updateAgent } from './store.js';
+import { initStore, getState, subscribe, getCurrentUser, resetToSeed, markAllInboxRead, updateItem, updateAgent, updateSource } from './store.js';
 import { showToast, openModal, closeModal, openDrawer, closeDrawer, openPalette, closePalette, escHtml, formatRelative } from './ui.js';
 
 import { renderBoard, handleBoardAction } from './views/board.js';
@@ -15,7 +15,23 @@ window.__kcStore = { getState, resetToSeed, markAllInboxRead, updateItem, update
 window.__kcUI = { openModal, closeModal, openDrawer, closeDrawer, showToast };
 window.__kcViews = { renderBoard };
 
-function getUnreadCount() {
+function svgIcon(name) {
+  const icons = {
+    inbox: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="10" rx="1" stroke="currentColor" stroke-width="1.75"/><path d="M1.5 9.5h3.5l1 2h4l1-2h3.5" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>`,
+    board: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="13" rx="1" stroke="currentColor" stroke-width="1.75"/><rect x="9.5" y="1.5" width="5" height="8" rx="1" stroke="currentColor" stroke-width="1.75"/></svg>`,
+    mywork: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2.5 8l3.5 3.5 7-7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    agents: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="8" cy="6" r="3.25" stroke="currentColor" stroke-width="1.75"/><path d="M5.5 10.5a3.5 3.5 0 0 0-3.5 3h12a3.5 3.5 0 0 0-3.5-3h-5z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>`,
+    knowledge: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 2.5h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.75"/><path d="M11 4.5h1.5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7" stroke="currentColor" stroke-width="1.75"/><path d="M5 6h4M5 8.5h4M5 11h2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+    runs: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5.5 3l7 5-7 5V3z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>`,
+    settings: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="8" cy="8" r="2.25" stroke="currentColor" stroke-width="1.75"/><path d="M8 1.5v1.25M8 13.25V14.5M14.5 8h-1.25M2.75 8H1.5M12.36 3.64l-.88.88M4.52 11.48l-.88.88M12.36 12.36l-.88-.88M4.52 4.52l-.88-.88" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+    bell: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 2a4.5 4.5 0 0 0-4.5 4.5V10l-1 2h11l-1-2V6.5A4.5 4.5 0 0 0 8 2z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M6.5 12.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1.75"/></svg>`,
+    search: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="6.75" cy="6.75" r="4" stroke="currentColor" stroke-width="1.75"/><path d="M9.75 9.75l3.5 3.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+    menu: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+  };
+  return icons[name] || '';
+}
+
+
   return getState().inboxEvents.filter(e => !e.read).length;
 }
 
@@ -48,32 +64,32 @@ function buildShell() {
 
         <nav class="sidebar-nav" aria-label="Main navigation">
           <a href="#/inbox" class="nav-item" data-nav="inbox" data-action="nav-inbox">
-            <span class="nav-icon">📥</span>
+            <span class="nav-icon">${svgIcon('inbox')}</span>
             <span class="nav-label">Inbox</span>
             <span class="nav-badge" id="nav-inbox-badge" style="display:none"></span>
           </a>
           <a href="#/board" class="nav-item" data-nav="board" data-action="nav-board">
-            <span class="nav-icon">⊞</span>
+            <span class="nav-icon">${svgIcon('board')}</span>
             <span class="nav-label">Board</span>
           </a>
           <a href="#/my-work" class="nav-item" data-nav="my-work" data-action="nav-mywork">
-            <span class="nav-icon">✓</span>
+            <span class="nav-icon">${svgIcon('mywork')}</span>
             <span class="nav-label">My work</span>
           </a>
           <a href="#/agents" class="nav-item" data-nav="agents" data-action="nav-agents">
-            <span class="nav-icon">🤖</span>
+            <span class="nav-icon">${svgIcon('agents')}</span>
             <span class="nav-label">Agents</span>
           </a>
           <a href="#/knowledge" class="nav-item" data-nav="knowledge" data-action="nav-knowledge">
-            <span class="nav-icon">📚</span>
+            <span class="nav-icon">${svgIcon('knowledge')}</span>
             <span class="nav-label">Knowledge</span>
           </a>
           <a href="#/runs" class="nav-item" data-nav="runs" data-action="nav-runs">
-            <span class="nav-icon">▶</span>
+            <span class="nav-icon">${svgIcon('runs')}</span>
             <span class="nav-label">Runs</span>
           </a>
           <a href="#/settings" class="nav-item" data-nav="settings" data-action="nav-settings">
-            <span class="nav-icon">⚙</span>
+            <span class="nav-icon">${svgIcon('settings')}</span>
             <span class="nav-label">Settings</span>
           </a>
         </nav>
@@ -89,11 +105,11 @@ function buildShell() {
       <div class="main-wrapper">
         <header class="topbar">
           <div class="topbar-left">
-            <button class="sidebar-toggle" data-action="sidebar-toggle" aria-label="Toggle sidebar">☰</button>
+            <button class="sidebar-toggle" data-action="sidebar-toggle" aria-label="Toggle sidebar">${svgIcon('menu')}</button>
           </div>
           <div class="topbar-center">
             <button class="search-trigger" data-action="open-palette" aria-label="Open search (⌘K)">
-              <span class="search-trigger-icon">🔍</span>
+              <span class="search-trigger-icon">${svgIcon('search')}</span>
               <span class="search-trigger-text">Search…</span>
               <kbd class="search-trigger-kbd">⌘K</kbd>
             </button>
@@ -102,7 +118,7 @@ function buildShell() {
             <button class="btn btn-primary" data-action="new-request">+ New request</button>
             <div class="notif-wrapper">
               <button class="icon-btn notif-btn" data-action="notif-toggle" aria-label="Notifications" aria-haspopup="true">
-                🔔
+                ${svgIcon('bell')}
                 <span class="notif-dot" id="notif-dot"></span>
               </button>
               <div class="notif-dropdown" id="notif-dropdown" hidden>
@@ -396,6 +412,36 @@ function init() {
   buildShell();
   setupGlobalListeners();
   route();
+  startSeedSyncCompletion();
+}
+
+function startSeedSyncCompletion() {
+  const state = getState();
+  const syncingSrc = state.knowledgeSources.find(s => s.status === 'syncing');
+  if (!syncingSrc) return;
+  const srcId = syncingSrc.id;
+  let progress = syncingSrc.syncProgress || 0;
+  const interval = setInterval(() => {
+    progress += Math.floor(Math.random() * 12) + 6;
+    if (progress >= 100) {
+      clearInterval(interval);
+      updateSource(srcId, { status: 'healthy', syncProgress: null, lastSync: Date.now() });
+      if (window.location.hash.includes('knowledge')) {
+        import('./views/knowledge.js').then(m => {
+          const c = document.getElementById('view-content');
+          if (c) m.renderKnowledge(c, '');
+        });
+      }
+    } else {
+      updateSource(srcId, { syncProgress: progress });
+      if (window.location.hash.includes('knowledge')) {
+        import('./views/knowledge.js').then(m => {
+          const c = document.getElementById('view-content');
+          if (c) m.renderKnowledge(c, '');
+        });
+      }
+    }
+  }, 1200);
 }
 
 init();

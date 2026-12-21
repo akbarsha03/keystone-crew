@@ -1,6 +1,6 @@
 import { getState, addItem } from '../store.js';
 import { escHtml, showToast } from '../ui.js';
-import { runAgentSim } from '../sim.js';
+import { runAgentSim, autoAssignAgent } from '../sim.js';
 
 export function openNewRequestModal() {
   const state = getState();
@@ -97,8 +97,10 @@ export function openNewRequestModal() {
 
     let assigneeId;
     if (assigneeVal === 'auto') {
-      const idleAgent = st.agents.find(a => a.status === 'idle' && !a.paused);
-      assigneeId = idleAgent?.id || 'agent-builder';
+      const st2 = getState();
+      const tempItem = { type, assigneeId: null };
+      const agent = autoAssignAgent(tempItem, st2.agents);
+      assigneeId = agent?.id || 'agent-builder';
     } else {
       assigneeId = assigneeVal;
     }

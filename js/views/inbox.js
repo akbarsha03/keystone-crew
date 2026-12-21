@@ -4,7 +4,13 @@ import { escHtml, formatRelative, showToast } from '../ui.js';
 let activeFilter = 'all';
 
 function typeLabel(type) {
-  const map = { 'review-requested': '👁 Review requested', 'agent-question': '🤖 Agent question', 'item-done': '✓ Done', 'blocker': '🚫 Blocker', 'sync-failed': '⚡ Sync failed' };
+  const map = {
+    'review-requested': 'Review requested',
+    'agent-question': 'Agent question',
+    'item-done': 'Done',
+    'blocker': 'Blocker',
+    'sync-failed': 'Sync failed',
+  };
   return map[type] || type;
 }
 

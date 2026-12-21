@@ -15,8 +15,14 @@ function getAssignee(id) {
 }
 
 function activityIcon(type) {
-  const map = { 'created': '✦', 'assigned': '→', 'status-change': '⇄', 'comment': '💬', 'agent-step': '🤖' };
-  return map[type] || '•';
+  const icons = {
+    created: `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+    assigned: `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 7h8M8 4l3 3-3 3" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    'status-change': `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2.5 9l2 2 2-2M4.5 11V7M9 5l2-2 2 2M11 3v4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    comment: `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 2.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7.5L5 12.5V10.5H2a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>`,
+    'agent-step': `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="2.5" y="2.5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.75"/><path d="M5 7h4M5 5h2M5 9h3" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+  };
+  return icons[type] || `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="7" cy="7" r="2" fill="currentColor"/></svg>`;
 }
 
 function activityItemHtml(act, state) {
@@ -38,22 +44,23 @@ function activityItemHtml(act, state) {
     </div>`;
 }
 
-function previewChartSvg() {
-  return `<svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg" class="preview-chart">
-    <rect width="320" height="160" fill="#f0fdf8" rx="8"/>
-    <text x="12" y="20" font-size="11" fill="#0f766e" font-weight="600">Revenue vs Plan — Regional FY27</text>
-    <g transform="translate(12,30)">
+function previewChartSvg(title) {
+  const chartTitle = title ? title.slice(0, 36) + (title.length > 36 ? '…' : '') : 'Preview';
+  return `<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg" class="preview-chart">
+    <rect width="320" height="140" fill="#f0fdf8" rx="8"/>
+    <text x="12" y="18" font-size="10" fill="#0f766e" font-weight="600">${escHtml(chartTitle)}</text>
+    <g transform="translate(12,26)">
       ${['EMEA','APAC','AMER','LATAM'].map((r, i) => {
         const actual = [78, 92, 65, 45][i];
         const plan = [85, 88, 80, 50][i];
-        const y = i * 28;
-        return `<text x="0" y="${y + 14}" font-size="10" fill="#374151">${r}</text>
-          <rect x="38" y="${y + 4}" width="${plan}" height="10" fill="#d1fae5" rx="2"/>
-          <rect x="38" y="${y + 4}" width="${actual}" height="10" fill="#0f766e" rx="2" opacity="0.85"/>
-          <text x="${38 + plan + 4}" y="${y + 14}" font-size="9" fill="#6b7280">${actual}%</text>`;
+        const y = i * 24;
+        return `<text x="0" y="${y + 12}" font-size="10" fill="#374151">${r}</text>
+          <rect x="38" y="${y + 3}" width="${plan}" height="9" fill="#d1fae5" rx="2"/>
+          <rect x="38" y="${y + 3}" width="${actual}" height="9" fill="#0f766e" rx="2" opacity="0.85"/>
+          <text x="${38 + plan + 4}" y="${y + 12}" font-size="9" fill="#6b7280">${actual}%</text>`;
       }).join('')}
     </g>
-    <g transform="translate(12,145)">
+    <g transform="translate(12,124)">
       <rect width="10" height="8" fill="#0f766e" rx="1"/><text x="14" y="8" font-size="9" fill="#6b7280">Actual</text>
       <rect x="60" width="10" height="8" fill="#d1fae5" rx="1"/><text x="74" y="8" font-size="9" fill="#6b7280">Plan</text>
     </g>
@@ -106,13 +113,20 @@ export function renderItem(container, itemId) {
           <button class="btn btn-ghost btn-sm" data-action="item-add-checklist" data-item-id="${escHtml(item.id)}">+ Add item</button>
         </div>
 
+        <div class="item-section">
+          <div class="section-label">Activity</div>
+          <div class="timeline" id="item-timeline">
+            ${activity.map(a => activityItemHtml(a, state)).join('') || '<p class="muted">No activity yet.</p>'}
+          </div>
+        </div>
+
         ${item.previewAttached ? `
         <div class="item-section">
           <div class="section-label">Preview</div>
           <div class="preview-card">
-            ${previewChartSvg()}
+            ${previewChartSvg(item.title)}
             <div class="preview-card-footer">
-              <span class="muted">Preview v4</span>
+              <span class="muted">v3 · generated 2m ago</span>
               <button class="btn btn-secondary btn-sm" data-action="item-open-preview" data-item-id="${escHtml(item.id)}">Open preview</button>
             </div>
           </div>
@@ -129,13 +143,6 @@ export function renderItem(container, itemId) {
           </div>
         </div>` : ''}
 
-        <div class="item-section">
-          <div class="section-label">Activity</div>
-          <div class="timeline" id="item-timeline">
-            ${activity.map(a => activityItemHtml(a, state)).join('') || '<p class="muted">No activity yet.</p>'}
-          </div>
-        </div>
-
         <div class="item-section item-comment-section">
           <div class="section-label">Comment</div>
           <textarea class="input comment-textarea" id="comment-input" placeholder="Write a comment… (@mention to notify)" rows="3" aria-label="Write a comment"></textarea>
@@ -148,8 +155,8 @@ export function renderItem(container, itemId) {
         <div class="item-section item-primary-actions">
           <button class="btn btn-primary" data-action="item-approve" data-item-id="${escHtml(item.id)}">Approve</button>
           <button class="btn btn-secondary" data-action="item-request-changes" data-item-id="${escHtml(item.id)}">Request changes</button>
-          <button class="btn btn-ghost" data-action="item-watch" data-item-id="${escHtml(item.id)}">${item.watchers?.includes(currentUser?.id) ? '👁 Watching' : '👁 Watch'}</button>
-          <button class="btn btn-ghost" data-action="item-copy-link" data-item-id="${escHtml(item.id)}">🔗 Copy link</button>
+          <button class="btn btn-ghost" data-action="item-watch" data-item-id="${escHtml(item.id)}">${item.watchers?.includes(currentUser?.id) ? 'Watching' : 'Watch'}</button>
+          <button class="btn btn-ghost" data-action="item-copy-link" data-item-id="${escHtml(item.id)}">Copy link</button>
           <button class="btn btn-ghost btn-danger" data-action="item-archive" data-item-id="${escHtml(item.id)}">Archive</button>
         </div>
       </div>
@@ -361,7 +368,7 @@ export function handleItemAction(action, el, event) {
     if (timelineEl) {
       const indicator = document.createElement('div');
       indicator.className = 'timeline-item typing-indicator';
-      indicator.innerHTML = `<div class="timeline-icon">🤖</div><div class="timeline-body"><span class="typing-dots"><span>.</span><span>.</span><span>.</span></span></div>`;
+      indicator.innerHTML = `<div class="timeline-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="2.5" y="2.5" width="9" height="9" rx="2" stroke="currentColor" stroke-width="1.75"/><path d="M5 7h4M5 5h2M5 9h3" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></div><div class="timeline-body"><span class="typing-dots"><span>.</span><span>.</span><span>.</span></span></div>`;
       timelineEl.appendChild(indicator);
       timelineEl.scrollTop = timelineEl.scrollHeight;
     }
@@ -452,7 +459,7 @@ export function handleItemAction(action, el, event) {
       <div class="modal-header"><h2>${escHtml(item.key)} — Preview</h2><button class="modal-close" data-action="modal-close" aria-label="Close">✕</button></div>
       <div class="modal-body">
         <div class="preview-modal-chart">
-          ${previewChartSvg()}
+          ${previewChartSvg(item.title)}
         </div>
         <p class="muted" style="text-align:center;margin-top:12px;">This is a generated preview attached by the Builder agent. Open the full app to interact.</p>
       </div>

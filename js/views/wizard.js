@@ -29,10 +29,52 @@ const CONNECTORS = [
   ]},
 ];
 
-let wizardState = { step: 1, connectorId: null, connectorName: null, authenticated: false, scope: '', classification: 'Internal', schedule: 'hourly', files: [] };
+let wizardState = {
+  step: 1,
+  connectorId: null,
+  connectorName: null,
+  authenticated: false,
+  scopeLabel: '',
+  scopeId: '',
+  selectedChildren: [],
+  classification: 'Internal',
+  schedule: 'hourly',
+  files: [],
+};
+
+const SCOPE_ITEMS = [
+  { id: 'scope-finance', label: 'Finance', children: ['Finance › Policies', 'Finance › Reports', 'Finance › Data'] },
+  { id: 'scope-hr', label: 'HR', children: ['HR › Policies', 'HR › Payroll'] },
+  { id: 'scope-operations', label: 'Operations', children: ['Operations › Processes', 'Operations › Assets'] },
+  { id: 'scope-engineering', label: 'Engineering', children: ['Engineering › Docs', 'Engineering › Runbooks'] },
+];
+
+function capitalise(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+function getScopeDisplay() {
+  if (wizardState.selectedChildren.length) return wizardState.selectedChildren.join(', ');
+  if (wizardState.scopeLabel) {
+    const item = SCOPE_ITEMS.find(s => s.id === wizardState.scopeId);
+    return item ? item.children.join(', ') : wizardState.scopeLabel;
+  }
+  return 'Finance › Policies, Finance › Reports';
+}
 
 export function openAddSourceWizard(container) {
-  wizardState = { step: 1, connectorId: null, connectorName: null, authenticated: false, scope: '', classification: 'Internal', schedule: 'hourly', files: [] };
+  wizardState = {
+    step: 1,
+    connectorId: null,
+    connectorName: null,
+    authenticated: false,
+    scopeLabel: '',
+    scopeId: '',
+    selectedChildren: [],
+    classification: 'Internal',
+    schedule: 'hourly',
+    files: [],
+  };
   const { openModal, closeModal } = window.__kcUI;
   renderWizardModal(container, openModal, closeModal);
 }
@@ -94,26 +136,20 @@ function renderWizardModal(container, openModal, closeModal) {
   }
 
   if (step === 2) {
-    const scopeItems = [
-      { id: 'scope-finance', label: 'Finance', children: ['Finance › Policies', 'Finance › Reports', 'Finance › Data'] },
-      { id: 'scope-hr', label: 'HR', children: ['HR › Policies', 'HR › Payroll'] },
-      { id: 'scope-operations', label: 'Operations', children: ['Operations › Processes', 'Operations › Assets'] },
-      { id: 'scope-engineering', label: 'Engineering', children: ['Engineering › Docs', 'Engineering › Runbooks'] },
-    ];
     bodyHtml = `
       <h3 style="margin:0 0 16px">Choose scope</h3>
       <p class="muted">Select the folders, sites, or schemas to index from <strong>${escHtml(wizardState.connectorName)}</strong>.</p>
       <div class="scope-tree">
-        ${scopeItems.map(item => `
+        ${SCOPE_ITEMS.map(item => `
           <div class="scope-tree-item">
             <label class="scope-label">
-              <input type="checkbox" class="scope-check" data-scope="${escHtml(item.id)}" ${wizardState.scope === item.id ? 'checked' : ''} data-action="wizard-scope-toggle" aria-label="${escHtml(item.label)}">
+              <input type="checkbox" class="scope-check" data-scope-id="${escHtml(item.id)}" data-scope-label="${escHtml(item.label)}" ${wizardState.scopeId === item.id ? 'checked' : ''} data-action="wizard-scope-toggle" aria-label="${escHtml(item.label)}">
               <strong>${escHtml(item.label)}</strong>
             </label>
             <div class="scope-children">
               ${item.children.map(c => `
                 <label class="scope-child-label">
-                  <input type="checkbox" data-scope-child="${escHtml(c)}" data-action="wizard-scope-child-toggle" aria-label="${escHtml(c)}">
+                  <input type="checkbox" data-scope-child="${escHtml(c)}" data-action="wizard-scope-child-toggle" ${wizardState.selectedChildren.includes(c) ? 'checked' : ''} aria-label="${escHtml(c)}">
                   ${escHtml(c)}
                 </label>`).join('')}
             </div>
@@ -143,10 +179,7 @@ function renderWizardModal(container, openModal, closeModal) {
       <div class="form-group">
         <label for="wizard-schedule">Sync schedule</label>
         <select id="wizard-schedule" class="select" data-action="wizard-schedule" aria-label="Sync schedule">
-          <option value="realtime">Real-time</option>
-          <option value="hourly" selected>Hourly</option>
-          <option value="daily">Daily</option>
-          <option value="weekly">Weekly</option>
+          ${[['realtime','Real-time'],['hourly','Hourly'],['daily','Daily'],['weekly','Weekly']].map(([v,l]) => `<option value="${v}" ${wizardState.schedule === v ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
@@ -162,14 +195,16 @@ function renderWizardModal(container, openModal, closeModal) {
   }
 
   if (step === 4) {
+    const scopeDisplay = getScopeDisplay();
+    const scheduleDisplay = capitalise(wizardState.schedule);
     bodyHtml = `
       <h3 style="margin:0 0 16px">Review & connect</h3>
       <div class="review-summary">
         <div class="review-row"><span>Connector</span><strong>${escHtml(wizardState.connectorName)}</strong></div>
-        <div class="review-row"><span>Scope</span><strong>${escHtml(wizardState.scope || 'Finance (selected)')}</strong></div>
+        <div class="review-row"><span>Scope</span><strong>${escHtml(scopeDisplay)}</strong></div>
         <div class="review-row"><span>Permission mode</span><strong>Mirror source permissions</strong></div>
         <div class="review-row"><span>Classification</span><strong>${escHtml(wizardState.classification)}</strong></div>
-        <div class="review-row"><span>Sync schedule</span><strong>${escHtml(wizardState.schedule)}</strong></div>
+        <div class="review-row"><span>Sync schedule</span><strong>${escHtml(scheduleDisplay)}</strong></div>
         ${wizardState.files.length ? `<div class="review-row"><span>Files</span><strong>${escHtml(wizardState.files.join(', '))}</strong></div>` : ''}
       </div>
       <p class="muted">On connect, the source will begin indexing. Depending on the size, initial sync may take a few minutes.</p>`;
@@ -181,7 +216,7 @@ function renderWizardModal(container, openModal, closeModal) {
   const { overlay, box } = openModal(`
     <div class="modal-header"><h2>Add source</h2><button class="modal-close" data-action="modal-close" aria-label="Close">✕</button></div>
     <div class="modal-body wizard-body">
-      ${step > 1 ? stepperHtml : ''}
+      ${stepperHtml}
       ${bodyHtml}
     </div>
     <div class="modal-footer">${footerHtml}</div>
@@ -232,15 +267,33 @@ function renderWizardModal(container, openModal, closeModal) {
       wizardState.schedule = btn.value;
     }
     if (action === 'wizard-scope-toggle') {
-      if (btn.checked) wizardState.scope = btn.dataset.scope;
+      if (btn.checked) {
+        wizardState.scopeId = btn.dataset.scopeId;
+        wizardState.scopeLabel = btn.dataset.scopeLabel;
+        wizardState.selectedChildren = [];
+      } else if (wizardState.scopeId === btn.dataset.scopeId) {
+        wizardState.scopeId = '';
+        wizardState.scopeLabel = '';
+      }
+    }
+    if (action === 'wizard-scope-child-toggle') {
+      const child = btn.dataset.scopeChild;
+      if (btn.checked) {
+        if (!wizardState.selectedChildren.includes(child)) wizardState.selectedChildren.push(child);
+      } else {
+        wizardState.selectedChildren = wizardState.selectedChildren.filter(c => c !== child);
+      }
     }
     if (action === 'wizard-finish') {
+      const scopeDisplay = getScopeDisplay();
+      const firstScope = wizardState.selectedChildren[0] || (wizardState.scopeLabel ? SCOPE_ITEMS.find(s => s.id === wizardState.scopeId)?.children[0] : null) || 'Finance › Policies';
+      const srcName = `${wizardState.connectorName} · ${firstScope}`;
       const srcId = 'src-new-' + Date.now();
       addSource({
         id: srcId,
-        name: wizardState.connectorName + ' (new)',
+        name: srcName,
         connector: wizardState.connectorName,
-        scope: wizardState.scope || 'Finance › All',
+        scope: scopeDisplay,
         docs: 0,
         chunks: 0,
         classification: wizardState.classification,
@@ -265,7 +318,7 @@ function renderWizardModal(container, openModal, closeModal) {
       wizardState.files = Array.from(e.target.files).map(f => f.name);
       const fileList = box.querySelector('#wizard-file-list');
       if (fileList) {
-        fileList.innerHTML = wizardState.files.map(f => `<div class="file-list-item">📄 ${escHtml(f)}</div>`).join('');
+        fileList.innerHTML = wizardState.files.map(f => `<div class="file-list-item">${escHtml(f)}</div>`).join('');
       }
       wizardState.authenticated = true;
       const nextBtn = document.getElementById('wizard-next-1');
