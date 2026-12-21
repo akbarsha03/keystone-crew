@@ -70,6 +70,18 @@ export function openNewRequestModal() {
             </label>`).join('')}
         </div>
       </div>
+      <div class="form-group">
+        <label>Skills</label>
+        <div class="ks-multiselect">
+          ${(state.skills || []).map(sk => `<label class="ks-check-label"><input type="checkbox" class="nr-skill-check" value="${escHtml(sk.id)}"> ${escHtml(sk.name)} <span class="muted">${escHtml(sk.version)}</span></label>`).join('')}
+        </div>
+      </div>
+      <div class="form-group">
+        <label>MCP servers</label>
+        <div class="ks-multiselect">
+          ${(state.mcpServers || []).map(srv => `<label class="ks-check-label"><input type="checkbox" class="nr-mcp-check" value="${escHtml(srv.id)}"> ${escHtml(srv.name)}</label>`).join('')}
+        </div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" data-action="modal-close">Cancel</button>

@@ -4,8 +4,8 @@ let runCounter = 100;
 
 const agentStepSets = [
   ['Reading item description and requirements', 'Searching Knowledge for relevant context', 'Identifying data sources from connected sources'],
-  ['Loaded metric definitions from Knowledge', 'Bound `revenue_net` from Databricks schema', 'Configured chart layout and drill-down'],
-  ['Generated initial layout draft', 'Applied colour scheme and formatting', 'Opened preview v1 for review'],
+  ['Used skill **Build Cube dashboard** v1.4 — loading metric schema', 'Bound `cube.query_metric` → `revenue_net` from Cube semantic layer', 'Configured chart layout and drill-down'],
+  ['Generated initial layout draft via `keystone-builder.generate_layout`', 'Applied colour scheme and formatting', 'Opened preview v1 via `keystone-builder.push_preview`'],
   ['Attached preview to item', 'Updated checklist items', 'Moving to In review — ready for human approval'],
 ];
 
@@ -111,7 +111,7 @@ export function runAgentSim(itemId, onStep) {
         timestamp: Date.now(),
         actorId: agent.id,
         itemId,
-        message: `Review requested: "${item.title}" is ready for your review.`,
+        message: `Review requested: "${item.title}" is ready for your review. Used skill Build Cube dashboard v1.4 · called cube.query_metric and keystone-builder.push_preview.`,
       });
 
       if (onStep) onStep('done', 'in-review');

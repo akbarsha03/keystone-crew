@@ -10,14 +10,16 @@ A Knowledge area holds the context agents use — documents, data schemas, metri
 |---|---|
 | **Inbox** | Feed of events for the current user: review requests, agent questions, blockers, sync failures |
 | **Board** | Kanban board with columns Backlog → Done; drag-and-drop cards, filters, list view, quick add |
-| **Item detail** | Full item page with inline edit, checklist, activity timeline, agent-step log, preview, and meta panel |
+| **Item detail** | Full item page with inline edit, checklist, activity timeline, agent-step log, preview, and meta panel; "Ask first" approval banner for MCP tool calls |
 | **New request** | Modal to create a work item; a simulated agent run picks it up and carries it to In review |
 | **My work** | Items assigned to me and items awaiting my review, with quick status changes |
-| **Agents** | Grid of AI agents with status, stats, budget bar, model routing; detail page with editable instructions and run history |
+| **Agents** | Grid of AI agents with status, stats, budget bar, skill/MCP counts; detail page with editable instructions, attached skills, MCP & tool policy overrides, and run history |
 | **Knowledge › Sources** | Connected data sources with sync status, source gallery, 4-step connect wizard, real-time sync progress |
 | **Knowledge › Pages** | Wiki-style page tree; native editable pages and read-only synced pages |
-| **Runs** | Table of all agent runs with step-level log drawer and re-run |
+| **Runs** | Table of all agent runs with step-level log drawer (shows server.tool calls) and re-run |
 | **Settings** | Workspace, members, model routing by classification, per-agent budgets, notifications |
+| **Skills** | Library of reusable agent skills with filters, version history, file management, eval runner, Import from Git, attach/detach to agents |
+| **MCP servers** | Connected MCP servers with per-tool Allow / Ask first / Block policies, activity log, test connection, custom server stepper (Pending security review flow), Approve button |
 
 ## Run locally
 
@@ -37,6 +39,6 @@ python3 -m http.server 8000
 
 ## Notes
 
-This is a fully static demo with simulated data. All data is fictional and represents the fictitious firm "Northwind Advisory". There is no backend, no network calls, no build step, and no npm packages. State is kept in memory and `localStorage` (key `kc-state-v1`). Use **Reset demo data** in Settings or the sidebar footer pill to restore the original seed data.
+This is a fully static demo with simulated data. All data is fictional and represents the fictitious firm "Northwind Advisory". There is no backend, no network calls, no build step, and no npm packages. State is kept in memory and `localStorage` (key `kc-state-v2`). Use **Reset demo data** in Settings or the sidebar footer pill to restore the original seed data.
 
 The ⌘K / Ctrl+K command palette lets you jump to any item, agent, page, or source instantly.

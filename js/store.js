@@ -1,6 +1,6 @@
 import { buildSeed } from '../data/seed.js';
 
-const STORAGE_KEY = 'kc-state-v1';
+const STORAGE_KEY = 'kc-state-v2';
 let _state = null;
 const _listeners = [];
 
@@ -54,6 +54,8 @@ export function initStore() {
   const saved = loadState();
   if (saved) {
     _state = saved;
+    if (!_state.skills) _state.skills = deepClone(buildSeed().skills);
+    if (!_state.mcpServers) _state.mcpServers = deepClone(buildSeed().mcpServers);
   } else {
     _state = deepClone(buildSeed());
     saveState();
@@ -183,4 +185,109 @@ export function updateRun(id, patch) {
 export function getAssignee(id) {
   if (!id) return null;
   return _state.agents.find(a => a.id === id) || _state.people.find(p => p.id === id) || null;
+}
+
+export function getSkill(id) {
+  if (!_state.skills) return null;
+  return _state.skills.find(s => s.id === id) || null;
+}
+
+export function addSkill(skill) {
+  if (!_state.skills) _state.skills = [];
+  _state.skills.push(skill);
+  saveState();
+  emit('skills-updated', null);
+}
+
+export function updateSkill(id, patch) {
+  if (!_state.skills) return;
+  const sk = _state.skills.find(s => s.id === id);
+  if (!sk) return;
+  Object.assign(sk, patch);
+  saveState();
+  emit('skills-updated', null);
+}
+
+export function removeSkill(id) {
+  if (!_state.skills) return;
+  _state.skills = _state.skills.filter(s => s.id !== id);
+  _state.agents.forEach(ag => {
+    if (ag.skillIds) ag.skillIds = ag.skillIds.filter(sid => sid !== id);
+  });
+  saveState();
+  emit('skills-updated', null);
+}
+
+export function attachSkillToAgent(agentId, skillId) {
+  const ag = _state.agents.find(a => a.id === agentId);
+  if (!ag) return;
+  if (!ag.skillIds) ag.skillIds = [];
+  if (!ag.skillIds.includes(skillId)) ag.skillIds.push(skillId);
+  saveState();
+  emit('agents-updated', null);
+}
+
+export function detachSkillFromAgent(agentId, skillId) {
+  const ag = _state.agents.find(a => a.id === agentId);
+  if (!ag) return;
+  if (ag.skillIds) ag.skillIds = ag.skillIds.filter(s => s !== skillId);
+  saveState();
+  emit('agents-updated', null);
+}
+
+export function getMcpServer(id) {
+  if (!_state.mcpServers) return null;
+  return _state.mcpServers.find(s => s.id === id) || null;
+}
+
+export function addMcpServer(server) {
+  if (!_state.mcpServers) _state.mcpServers = [];
+  _state.mcpServers.push(server);
+  saveState();
+  emit('mcp-updated', null);
+}
+
+export function updateMcpServer(id, patch) {
+  if (!_state.mcpServers) return;
+  const srv = _state.mcpServers.find(s => s.id === id);
+  if (!srv) return;
+  Object.assign(srv, patch);
+  saveState();
+  emit('mcp-updated', null);
+}
+
+export function removeMcpServer(id) {
+  if (!_state.mcpServers) return;
+  _state.mcpServers = _state.mcpServers.filter(s => s.id !== id);
+  _state.agents.forEach(ag => {
+    if (ag.mcpServerIds) ag.mcpServerIds = ag.mcpServerIds.filter(sid => sid !== id);
+  });
+  saveState();
+  emit('mcp-updated', null);
+}
+
+export function attachMcpToAgent(agentId, serverId) {
+  const ag = _state.agents.find(a => a.id === agentId);
+  if (!ag) return;
+  if (!ag.mcpServerIds) ag.mcpServerIds = [];
+  if (!ag.mcpServerIds.includes(serverId)) ag.mcpServerIds.push(serverId);
+  saveState();
+  emit('agents-updated', null);
+}
+
+export function detachMcpFromAgent(agentId, serverId) {
+  const ag = _state.agents.find(a => a.id === agentId);
+  if (!ag) return;
+  if (ag.mcpServerIds) ag.mcpServerIds = ag.mcpServerIds.filter(s => s !== serverId);
+  saveState();
+  emit('agents-updated', null);
+}
+
+export function setMcpToolPolicy(serverId, toolName, policy) {
+  const srv = getMcpServer(serverId);
+  if (!srv || !srv.tools) return;
+  const tool = srv.tools.find(t => t.name === toolName);
+  if (tool) tool.policy = policy;
+  saveState();
+  emit('mcp-updated', null);
 }

@@ -307,10 +307,17 @@ function renderPaletteResults(container, query) {
   if (!q || 'add source'.includes(q)) {
     results.push({ label: 'Add source', sub: 'Connect a knowledge source', action: 'add-source', icon: '+' });
   }
+  if (!q || 'new skill'.includes(q)) {
+    results.push({ label: 'New skill', sub: 'Create a new skill', action: 'nav', value: '#/skills', icon: '★' });
+  }
+  if (!q || 'add mcp server'.includes(q) || 'mcp'.includes(q)) {
+    results.push({ label: 'Add MCP server', sub: 'Connect an MCP server', action: 'nav', value: '#/mcp', icon: '⚙' });
+  }
 
-  for (const nav of ['Board', 'Inbox', 'My work', 'Agents', 'Knowledge', 'Runs', 'Settings']) {
+  for (const nav of ['Board', 'Inbox', 'My work', 'Agents', 'Knowledge', 'Runs', 'Settings', 'Skills', 'MCP servers']) {
+    const hash = nav === 'MCP servers' ? '#/mcp' : `#/${nav.toLowerCase().replace(' ', '-')}`;
     if (!q || nav.toLowerCase().includes(q)) {
-      results.push({ label: nav, sub: 'Navigate to', action: 'nav', value: `#/${nav.toLowerCase().replace(' ', '-')}`, icon: '→' });
+      results.push({ label: nav, sub: 'Navigate to', action: 'nav', value: hash, icon: '→' });
     }
   }
 
@@ -329,6 +336,18 @@ function renderPaletteResults(container, query) {
   for (const page of state.knowledgePages) {
     if (!q || page.title.toLowerCase().includes(q)) {
       results.push({ label: page.title, sub: 'Knowledge page', action: 'nav', value: `#/knowledge/pages/${page.id}`, icon: 'P' });
+    }
+  }
+
+  for (const sk of (state.skills || [])) {
+    if (!q || sk.name.toLowerCase().includes(q)) {
+      results.push({ label: sk.name, sub: 'Skill · ' + sk.version, action: 'nav', value: `#/skills/${sk.id}`, icon: '★' });
+    }
+  }
+
+  for (const srv of (state.mcpServers || [])) {
+    if (!q || srv.name.toLowerCase().includes(q)) {
+      results.push({ label: srv.name, sub: 'MCP server · ' + srv.status, action: 'nav', value: `#/mcp/${srv.id}`, icon: '⚙' });
     }
   }
 

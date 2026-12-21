@@ -29,6 +29,34 @@ function activityItemHtml(act, state) {
   const actor = state.agents.find(a => a.id === act.actorId) || state.people.find(p => p.id === act.actorId);
   const isAgent = actor && state.agents.find(a => a.id === act.actorId);
   const avHtml = actor ? avatarHtml(isAgent ? null : actor, isAgent ? actor : null, 'xs') : '';
+
+  if (act.type === 'ask-first' && !act.resolved) {
+    const srv = (state.mcpServers || []).find(s => s.id === act.mcpServerId);
+    return `
+      <div class="timeline-item timeline-agent-step" id="ask-first-${escHtml(act.askFirstId || act.id)}">
+        <div class="timeline-icon">${activityIcon('agent-step')}</div>
+        <div class="timeline-body">
+          <div class="timeline-header">
+            ${avHtml}
+            <span class="timeline-actor">${actor ? escHtml(actor.name) : 'System'}</span>
+            <span class="timeline-time">${formatRelative(act.timestamp)}</span>
+          </div>
+          <div class="ask-first-banner" style="margin-top:6px">
+            <div class="ask-first-banner-title">⚠ Approval required</div>
+            <div class="timeline-text">${escHtml(act.text)}</div>
+            <div class="ask-first-banner-actions">
+              <button class="btn btn-primary btn-sm" data-action="item-approve-tool-call" data-item-id="${escHtml(state.items.find(i => (i.askFirstPending || {}).id === act.askFirstId)?.id || '')}" data-ask-id="${escHtml(act.askFirstId || act.id)}">Approve</button>
+              <button class="btn btn-secondary btn-sm" data-action="item-deny-tool-call" data-item-id="${escHtml(state.items.find(i => (i.askFirstPending || {}).id === act.askFirstId)?.id || '')}" data-ask-id="${escHtml(act.askFirstId || act.id)}">Deny</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const textHtml = act.text
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code class="tool-chip-mono">$1</code>');
+
   return `
     <div class="timeline-item timeline-${act.type}">
       <div class="timeline-icon">${activityIcon(act.type)}</div>
@@ -38,8 +66,11 @@ function activityItemHtml(act, state) {
           <span class="timeline-actor">${actor ? escHtml(actor.name) : 'System'}</span>
           <span class="timeline-time">${formatRelative(act.timestamp)}</span>
         </div>
-        <div class="timeline-text">${escHtml(act.text)}</div>
-        ${act.steps ? `<div class="timeline-steps">${act.steps.map(s => `<div class="timeline-step">▸ ${escHtml(s)}</div>`).join('')}</div>` : ''}
+        <div class="timeline-text">${textHtml}</div>
+        ${act.steps ? `<div class="timeline-steps">${act.steps.map(s => {
+          const stepHtml = s.replace(/`([^`]+)`/g, '<code class="tool-chip-mono">$1</code>');
+          return `<div class="timeline-step">▸ ${stepHtml}</div>`;
+        }).join('')}</div>` : ''}
       </div>
     </div>`;
 }
@@ -93,6 +124,15 @@ export function renderItem(container, itemId) {
           <span class="breadcrumb-sep">›</span>
           <span>${escHtml(item.key)}</span>
         </div>
+        ${item.askFirstPending ? `
+        <div class="ask-first-banner">
+          <div class="ask-first-banner-title">⚠ Approval required — Ask first</div>
+          <div class="timeline-text">${escHtml(item.askFirstPending.message)}</div>
+          <div class="ask-first-banner-actions">
+            <button class="btn btn-primary btn-sm" data-action="item-approve-tool-call" data-item-id="${escHtml(item.id)}" data-ask-id="${escHtml(item.askFirstPending.id)}">Approve</button>
+            <button class="btn btn-secondary btn-sm" data-action="item-deny-tool-call" data-item-id="${escHtml(item.id)}" data-ask-id="${escHtml(item.askFirstPending.id)}">Deny</button>
+          </div>
+        </div>` : ''}
         <div class="item-title-row">
           <h1 class="item-title" id="item-title-display" data-item-id="${escHtml(item.id)}">${escHtml(item.title)}</h1>
           <button class="btn btn-ghost btn-sm" data-action="item-edit-title" data-item-id="${escHtml(item.id)}" aria-label="Edit title">✎ Edit</button>
@@ -450,6 +490,56 @@ export function handleItemAction(action, el, event) {
       showToast(`${itemId} archived`, 'info');
       window.location.hash = '#/board';
     });
+    return true;
+  }
+
+  if (action === 'item-approve-tool-call') {
+    const askId = el.dataset.askId;
+    if (item && item.askFirstPending && item.askFirstPending.id === askId) {
+      const agent = state.agents.find(a => a.id === item.askFirstPending.agentId) || state.agents[0];
+      updateItem(itemId, { askFirstPending: null });
+      addActivity(itemId, {
+        id: `ask-approved-${Date.now()}`,
+        type: 'agent-step',
+        actorId: getCurrentUser()?.id,
+        timestamp: Date.now(),
+        text: `Approved tool call \`${item.askFirstPending.mcpServer ? item.askFirstPending.mcpServer.replace('mcp-', '') : 'databricks'}.${item.askFirstPending.tool || 'run_job'}\``,
+        steps: ['Approval granted by user', 'Tool call proceeding'],
+      });
+      setTimeout(() => {
+        addActivity(itemId, {
+          id: `ask-exec-${Date.now()}`,
+          type: 'agent-step',
+          actorId: agent?.id,
+          timestamp: Date.now(),
+          text: `Tool call \`databricks.run_job\` completed successfully`,
+          steps: ['Job triggered on Databricks', 'Pipeline run started'],
+        });
+        const container = document.getElementById('view-content');
+        if (container && window.location.hash.includes(itemId)) renderItem(container, itemId);
+      }, 1500);
+      showToast('Tool call approved — agent proceeding', 'success');
+      renderItem(container, itemId);
+    }
+    return true;
+  }
+
+  if (action === 'item-deny-tool-call') {
+    const askId = el.dataset.askId;
+    if (item && item.askFirstPending && item.askFirstPending.id === askId) {
+      const agent = state.agents.find(a => a.id === item.askFirstPending.agentId) || state.agents[0];
+      updateItem(itemId, { askFirstPending: null });
+      addActivity(itemId, {
+        id: `ask-denied-${Date.now()}`,
+        type: 'agent-step',
+        actorId: getCurrentUser()?.id,
+        timestamp: Date.now(),
+        text: `Denied tool call \`databricks.run_job\` — agent will not proceed`,
+        steps: ['Denial recorded', 'Agent notified'],
+      });
+      showToast('Tool call denied', 'warning');
+      renderItem(container, itemId);
+    }
     return true;
   }
 

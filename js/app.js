@@ -10,6 +10,8 @@ import { renderKnowledge, handleKnowledgeAction } from './views/knowledge.js';
 import { renderRuns, handleRunsAction } from './views/runs.js';
 import { renderSettings, handleSettingsAction } from './views/settings.js';
 import { openNewRequestModal } from './views/newrequest.js';
+import { renderSkills, handleSkillsAction } from './views/skills.js';
+import { renderMcp, handleMcpAction } from './views/mcp.js';
 
 window.__kcStore = { getState, resetToSeed, markAllInboxRead, updateItem, updateAgent };
 window.__kcUI = { openModal, closeModal, openDrawer, closeDrawer, showToast };
@@ -27,6 +29,8 @@ function svgIcon(name) {
     bell: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 2a4.5 4.5 0 0 0-4.5 4.5V10l-1 2h11l-1-2V6.5A4.5 4.5 0 0 0 8 2z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M6.5 12.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1.75"/></svg>`,
     search: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="6.75" cy="6.75" r="4" stroke="currentColor" stroke-width="1.75"/><path d="M9.75 9.75l3.5 3.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
     menu: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+    skills: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 2l1.8 3.6L14 6.5l-3 2.9.7 4.1L8 11.5l-3.7 1.9.7-4.1L2 6.5l4.2-.9L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+    mcp: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="2" y="6" width="12" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 6V4a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="9.5" r="1" fill="currentColor"/></svg>`,
   };
   return icons[name] || '';
 }
@@ -89,6 +93,17 @@ function buildShell() {
             <span class="nav-icon">${svgIcon('runs')}</span>
             <span class="nav-label">Runs</span>
           </a>
+
+          <div class="nav-group-label">Capabilities</div>
+          <a href="#/skills" class="nav-item" data-nav="skills" data-action="nav-skills">
+            <span class="nav-icon">${svgIcon('skills')}</span>
+            <span class="nav-label">Skills</span>
+          </a>
+          <a href="#/mcp" class="nav-item" data-nav="mcp" data-action="nav-mcp">
+            <span class="nav-icon">${svgIcon('mcp')}</span>
+            <span class="nav-label">MCP servers</span>
+          </a>
+
           <a href="#/settings" class="nav-item" data-nav="settings" data-action="nav-settings">
             <span class="nav-icon">${svgIcon('settings')}</span>
             <span class="nav-label">Settings</span>
@@ -237,6 +252,18 @@ function route() {
   } else if (hash === '#/settings') {
     setActiveNav('settings');
     renderSettings(container);
+  } else if (hash === '#/skills' || hash === '#/skills/') {
+    setActiveNav('skills');
+    renderSkills(container, '');
+  } else if (hash.startsWith('#/skills/')) {
+    setActiveNav('skills');
+    renderSkills(container, hash.replace('#/skills', ''));
+  } else if (hash === '#/mcp' || hash === '#/mcp/') {
+    setActiveNav('mcp');
+    renderMcp(container, '');
+  } else if (hash.startsWith('#/mcp/')) {
+    setActiveNav('mcp');
+    renderMcp(container, hash.replace('#/mcp', ''));
   } else {
     setActiveNav('');
     container.innerHTML = `<div class="empty-state"><div class="empty-title">Page not found</div><p>That route doesn't exist.</p><a href="#/board" class="btn btn-secondary">Go to Board</a></div>`;
@@ -251,6 +278,8 @@ const ACTION_REGISTRY = {
   'nav-knowledge': () => { window.location.hash = '#/knowledge'; },
   'nav-runs': () => { window.location.hash = '#/runs'; },
   'nav-settings': () => { window.location.hash = '#/settings'; },
+  'nav-skills': () => { window.location.hash = '#/skills'; },
+  'nav-mcp': () => { window.location.hash = '#/mcp'; },
   'new-request': () => openNewRequestModal(),
   'add-source': () => {
     import('./views/wizard.js').then(m => m.openAddSourceWizard(document.getElementById('view-content')));
@@ -343,6 +372,8 @@ function handleAction(action, el, event) {
   if (handleKnowledgeAction(action, el, event)) return;
   if (handleRunsAction(action, el, event)) return;
   if (handleSettingsAction(action, el, event)) return;
+  if (handleSkillsAction(action, el, event)) return;
+  if (handleMcpAction(action, el, event)) return;
 }
 
 function setupGlobalListeners() {
