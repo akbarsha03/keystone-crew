@@ -32,6 +32,7 @@ function svgIcon(name) {
 }
 
 
+function getUnreadCount() {
   return getState().inboxEvents.filter(e => !e.read).length;
 }
 

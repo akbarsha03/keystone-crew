@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, extname } from 'path';
+import { spawnSync } from 'child_process';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 
@@ -80,6 +81,14 @@ for (const { path, text } of allContent) {
         fail(`External import in ${relPath}:${i + 1}: ${line.trim()}`);
       }
     }
+  }
+}
+
+// Syntax-check every JS module (catches broken edits that would blank the page).
+for (const dir of ['js', 'js/views', 'data']) {
+  for (const f of readdirSync(dir).filter(n => n.endsWith('.js'))) {
+    const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: readFileSync(join(dir, f)) });
+    if (r.status !== 0) fail(`Syntax error in ${dir}/${f}: ${String(r.stderr).split('\n').find(l => l.includes('Error')) || ''}`);
   }
 }
 
