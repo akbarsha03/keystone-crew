@@ -1,0 +1,401 @@
+import { initStore, getState, subscribe, getCurrentUser, resetToSeed, markAllInboxRead, updateItem, updateAgent } from './store.js';
+import { showToast, openModal, closeModal, openDrawer, closeDrawer, openPalette, closePalette, escHtml, formatRelative } from './ui.js';
+
+import { renderBoard, handleBoardAction } from './views/board.js';
+import { renderItem, handleItemAction } from './views/item.js';
+import { renderInbox, handleInboxAction } from './views/inbox.js';
+import { renderMyWork, handleMyWorkAction } from './views/mywork.js';
+import { renderAgents, renderAgentDetail, handleAgentsAction } from './views/agents.js';
+import { renderKnowledge, handleKnowledgeAction } from './views/knowledge.js';
+import { renderRuns, handleRunsAction } from './views/runs.js';
+import { renderSettings, handleSettingsAction } from './views/settings.js';
+import { openNewRequestModal } from './views/newrequest.js';
+
+window.__kcStore = { getState, resetToSeed, markAllInboxRead, updateItem, updateAgent };
+window.__kcUI = { openModal, closeModal, openDrawer, closeDrawer, showToast };
+window.__kcViews = { renderBoard };
+
+function getUnreadCount() {
+  return getState().inboxEvents.filter(e => !e.read).length;
+}
+
+function logoSvg() {
+  return `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M14 2 L26 10 L26 22 L14 26 L2 22 L2 10 Z" fill="none" stroke="#0f766e" stroke-width="2.5"/>
+    <path d="M14 7 L20 11 L20 20 L14 23 L8 20 L8 11 Z" fill="#0f766e" opacity="0.2"/>
+    <path d="M14 7 L20 11 L20 20 L14 23 L8 20 L8 11 Z" fill="none" stroke="#0f766e" stroke-width="1.5"/>
+    <circle cx="14" cy="15" r="2.5" fill="#0f766e"/>
+  </svg>`;
+}
+
+function buildShell() {
+  document.body.innerHTML = `
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <a href="#/board" class="logo-link" data-action="nav-board" aria-label="Keystone Crew home">
+            ${logoSvg()}
+            <span class="logo-text">Keystone Crew</span>
+          </a>
+        </div>
+
+        <div class="workspace-switcher">
+          <button class="workspace-btn" data-action="workspace-menu" aria-haspopup="true" aria-label="Switch workspace">
+            <span class="workspace-label">Northwind · Finance</span>
+            <span class="workspace-chevron">⌄</span>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Main navigation">
+          <a href="#/inbox" class="nav-item" data-nav="inbox" data-action="nav-inbox">
+            <span class="nav-icon">📥</span>
+            <span class="nav-label">Inbox</span>
+            <span class="nav-badge" id="nav-inbox-badge" style="display:none"></span>
+          </a>
+          <a href="#/board" class="nav-item" data-nav="board" data-action="nav-board">
+            <span class="nav-icon">⊞</span>
+            <span class="nav-label">Board</span>
+          </a>
+          <a href="#/my-work" class="nav-item" data-nav="my-work" data-action="nav-mywork">
+            <span class="nav-icon">✓</span>
+            <span class="nav-label">My work</span>
+          </a>
+          <a href="#/agents" class="nav-item" data-nav="agents" data-action="nav-agents">
+            <span class="nav-icon">🤖</span>
+            <span class="nav-label">Agents</span>
+          </a>
+          <a href="#/knowledge" class="nav-item" data-nav="knowledge" data-action="nav-knowledge">
+            <span class="nav-icon">📚</span>
+            <span class="nav-label">Knowledge</span>
+          </a>
+          <a href="#/runs" class="nav-item" data-nav="runs" data-action="nav-runs">
+            <span class="nav-icon">▶</span>
+            <span class="nav-label">Runs</span>
+          </a>
+          <a href="#/settings" class="nav-item" data-nav="settings" data-action="nav-settings">
+            <span class="nav-icon">⚙</span>
+            <span class="nav-label">Settings</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="demo-pill">
+            Demo mode — data stays in your browser ·
+            <button class="demo-reset-link" data-action="demo-reset">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-wrapper">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="sidebar-toggle" data-action="sidebar-toggle" aria-label="Toggle sidebar">☰</button>
+          </div>
+          <div class="topbar-center">
+            <button class="search-trigger" data-action="open-palette" aria-label="Open search (⌘K)">
+              <span class="search-trigger-icon">🔍</span>
+              <span class="search-trigger-text">Search…</span>
+              <kbd class="search-trigger-kbd">⌘K</kbd>
+            </button>
+          </div>
+          <div class="topbar-right">
+            <button class="btn btn-primary" data-action="new-request">+ New request</button>
+            <div class="notif-wrapper">
+              <button class="icon-btn notif-btn" data-action="notif-toggle" aria-label="Notifications" aria-haspopup="true">
+                🔔
+                <span class="notif-dot" id="notif-dot"></span>
+              </button>
+              <div class="notif-dropdown" id="notif-dropdown" hidden>
+                <div class="notif-dropdown-header">
+                  <span>Notifications</span>
+                  <button class="btn btn-ghost btn-xs" data-action="inbox-mark-all-read-top">Mark all read</button>
+                </div>
+                <div id="notif-list"></div>
+                <div class="notif-dropdown-footer">
+                  <a href="#/inbox" data-action="notif-view-all">View all in Inbox →</a>
+                </div>
+              </div>
+            </div>
+            <div class="avatar-menu-wrapper">
+              <button class="avatar-btn" data-action="avatar-menu" aria-label="User menu" aria-haspopup="true">
+                <div class="avatar avatar-sm" id="user-avatar">AS</div>
+              </button>
+              <div class="avatar-dropdown" id="avatar-dropdown" hidden>
+                <div class="avatar-dropdown-user" id="avatar-user-info"></div>
+                <div class="avatar-dropdown-divider"></div>
+                <button class="avatar-menu-item" data-action="user-profile">Profile</button>
+                <button class="avatar-menu-item" data-action="settings-reset-data">Reset demo data</button>
+                <button class="avatar-menu-item" data-action="user-sign-out">Sign out</button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main id="view-content" class="view-content"></main>
+      </div>
+    </div>`;
+
+  const user = getCurrentUser();
+  if (user) {
+    const avatarEl = document.getElementById('user-avatar');
+    if (avatarEl) avatarEl.textContent = user.avatar;
+    const userInfoEl = document.getElementById('avatar-user-info');
+    if (userInfoEl) userInfoEl.innerHTML = `<strong>${escHtml(user.name)}</strong><br><span class="muted">${escHtml(user.role)}</span>`;
+  }
+
+  updateInboxBadge();
+}
+
+function updateInboxBadge() {
+  const count = getUnreadCount();
+  const badge = document.getElementById('nav-inbox-badge');
+  const dot = document.getElementById('notif-dot');
+  if (badge) {
+    if (count > 0) {
+      badge.textContent = count > 9 ? '9+' : count;
+      badge.style.display = '';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+  if (dot) dot.style.display = count > 0 ? '' : 'none';
+}
+
+function updateNotifDropdown() {
+  const state = getState();
+  const events = state.inboxEvents.filter(e => !e.read).slice(0, 5);
+  const list = document.getElementById('notif-list');
+  if (!list) return;
+  if (!events.length) {
+    list.innerHTML = '<div class="notif-empty">All caught up!</div>';
+    return;
+  }
+  list.innerHTML = events.map(ev => {
+    const actor = ev.actorId ? (state.agents.find(a => a.id === ev.actorId) || state.people.find(p => p.id === ev.actorId)) : null;
+    return `
+      <div class="notif-item ${ev.read ? '' : 'notif-unread'}">
+        <div class="notif-message">${escHtml(ev.message.slice(0, 80))}…</div>
+        <div class="notif-time muted">${formatRelative(ev.timestamp)}</div>
+      </div>`;
+  }).join('');
+}
+
+function setActiveNav(section) {
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.remove('active');
+    if (el.dataset.nav === section) el.classList.add('active');
+  });
+}
+
+function route() {
+  const hash = window.location.hash || '#/board';
+  const container = document.getElementById('view-content');
+  if (!container) return;
+
+  if (hash === '' || hash === '#' || hash === '#/board') {
+    setActiveNav('board');
+    renderBoard(container);
+  } else if (hash.startsWith('#/item/')) {
+    setActiveNav('board');
+    renderItem(container, hash.replace('#/item/', ''));
+  } else if (hash === '#/inbox') {
+    setActiveNav('inbox');
+    renderInbox(container);
+  } else if (hash === '#/my-work') {
+    setActiveNav('my-work');
+    renderMyWork(container);
+  } else if (hash === '#/agents' || hash === '#/agents/') {
+    setActiveNav('agents');
+    renderAgents(container);
+  } else if (hash.startsWith('#/agents/')) {
+    setActiveNav('agents');
+    renderAgentDetail(container, hash.replace('#/agents/', ''));
+  } else if (hash.startsWith('#/knowledge')) {
+    setActiveNav('knowledge');
+    const sub = hash.replace('#/knowledge', '') || '';
+    renderKnowledge(container, sub);
+  } else if (hash === '#/runs') {
+    setActiveNav('runs');
+    renderRuns(container);
+  } else if (hash === '#/settings') {
+    setActiveNav('settings');
+    renderSettings(container);
+  } else {
+    setActiveNav('');
+    container.innerHTML = `<div class="empty-state"><div class="empty-title">Page not found</div><p>That route doesn't exist.</p><a href="#/board" class="btn btn-secondary">Go to Board</a></div>`;
+  }
+}
+
+const ACTION_REGISTRY = {
+  'nav-board': () => { window.location.hash = '#/board'; },
+  'nav-inbox': () => { window.location.hash = '#/inbox'; },
+  'nav-mywork': () => { window.location.hash = '#/my-work'; },
+  'nav-agents': () => { window.location.hash = '#/agents'; },
+  'nav-knowledge': () => { window.location.hash = '#/knowledge'; },
+  'nav-runs': () => { window.location.hash = '#/runs'; },
+  'nav-settings': () => { window.location.hash = '#/settings'; },
+  'new-request': () => openNewRequestModal(),
+  'add-source': () => {
+    import('./views/wizard.js').then(m => m.openAddSourceWizard(document.getElementById('view-content')));
+  },
+  'open-palette': () => openPalette(),
+  'modal-close': () => closeModal(),
+  'drawer-close': () => closeDrawer(),
+  'sidebar-toggle': () => document.getElementById('sidebar')?.classList.toggle('collapsed'),
+  'notif-toggle': (el) => {
+    const dropdown = document.getElementById('notif-dropdown');
+    const avatarDrop = document.getElementById('avatar-dropdown');
+    if (avatarDrop) avatarDrop.hidden = true;
+    if (dropdown) {
+      dropdown.hidden = !dropdown.hidden;
+      if (!dropdown.hidden) updateNotifDropdown();
+    }
+  },
+  'notif-view-all': () => {
+    const dropdown = document.getElementById('notif-dropdown');
+    if (dropdown) dropdown.hidden = true;
+    window.location.hash = '#/inbox';
+  },
+  'inbox-mark-all-read-top': () => {
+    const { markAllInboxRead } = window.__kcStore || {};
+    if (markAllInboxRead) markAllInboxRead();
+    updateInboxBadge();
+    updateNotifDropdown();
+  },
+  'avatar-menu': () => {
+    const dropdown = document.getElementById('avatar-dropdown');
+    const notifDrop = document.getElementById('notif-dropdown');
+    if (notifDrop) notifDrop.hidden = true;
+    if (dropdown) dropdown.hidden = !dropdown.hidden;
+  },
+  'user-profile': () => {
+    const dropdown = document.getElementById('avatar-dropdown');
+    if (dropdown) dropdown.hidden = true;
+    showToast('Profile management is handled by your firm\'s identity provider in production.', 'info', 5000);
+  },
+  'user-sign-out': () => {
+    const dropdown = document.getElementById('avatar-dropdown');
+    if (dropdown) dropdown.hidden = true;
+    showToast('Sign-in is handled by the firm\'s SSO in production.', 'info', 5000);
+  },
+  'demo-reset': () => {
+    if (confirm('Reset all demo data to seed?')) {
+      resetToSeed();
+      showToast('Demo data reset', 'success');
+      window.location.hash = '#/board';
+      route();
+    }
+  },
+  'workspace-menu': (el) => {
+    const existing = document.querySelector('.workspace-popup');
+    if (existing) { existing.remove(); return; }
+    const menu = document.createElement('div');
+    menu.className = 'workspace-popup popup-menu';
+    menu.setAttribute('role', 'menu');
+    const workspaces = ['Northwind · Finance', 'Northwind · Operations', 'Northwind · HR'];
+    menu.innerHTML = workspaces.map(w => `<button class="popup-menu-item" data-action="workspace-switch" data-workspace="${escHtml(w)}" role="menuitem">${escHtml(w)}</button>`).join('');
+    const rect = el.getBoundingClientRect();
+    menu.style.top = (rect.bottom + 4 + window.scrollY) + 'px';
+    menu.style.left = (rect.left + window.scrollX) + 'px';
+    document.body.appendChild(menu);
+    setTimeout(() => {
+      document.addEventListener('click', function dismiss(e) {
+        if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', dismiss); }
+      });
+    }, 10);
+  },
+  'workspace-switch': (el) => {
+    const ws = el.dataset.workspace;
+    document.querySelector('.workspace-label')?.textContent && (document.querySelector('.workspace-label').textContent = ws);
+    document.querySelector('.workspace-popup')?.remove();
+    showToast(`Switched to ${ws} (demo — same data)`, 'info');
+  },
+  'toast-close': (el) => el.closest('.toast')?.remove(),
+};
+
+function handleAction(action, el, event) {
+  if (ACTION_REGISTRY[action]) {
+    ACTION_REGISTRY[action](el, event);
+    return;
+  }
+  if (handleBoardAction(action, el, event)) return;
+  if (handleItemAction(action, el, event)) return;
+  if (handleInboxAction(action, el, event)) return;
+  if (handleMyWorkAction(action, el, event)) return;
+  if (handleAgentsAction(action, el, event)) return;
+  if (handleKnowledgeAction(action, el, event)) return;
+  if (handleRunsAction(action, el, event)) return;
+  if (handleSettingsAction(action, el, event)) return;
+}
+
+function setupGlobalListeners() {
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (btn) {
+      const action = btn.dataset.action;
+      if (action) handleAction(action, btn, e);
+    }
+
+    const notifDrop = document.getElementById('notif-dropdown');
+    const avatarDrop = document.getElementById('avatar-dropdown');
+    if (notifDrop && !notifDrop.hidden) {
+      const notifBtn = e.target.closest('[data-action="notif-toggle"]');
+      const insideDrop = e.target.closest('#notif-dropdown');
+      if (!notifBtn && !insideDrop) notifDrop.hidden = true;
+    }
+    if (avatarDrop && !avatarDrop.hidden) {
+      const avatarBtn = e.target.closest('[data-action="avatar-menu"]');
+      const insideDrop = e.target.closest('#avatar-dropdown');
+      if (!avatarBtn && !insideDrop) avatarDrop.hidden = true;
+    }
+  });
+
+  document.addEventListener('change', e => {
+    const el = e.target.closest('[data-action]');
+    if (el) {
+      const action = el.dataset.action;
+      if (action) handleAction(action, el, e);
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const el = e.target.closest('[data-action]');
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type !== 'checkbox' && el.type !== 'radio') {
+      const action = el.dataset.action;
+      if (action) {
+        clearTimeout(el._debounce);
+        el._debounce = setTimeout(() => handleAction(action, el, e), 250);
+      }
+    }
+  });
+
+  document.addEventListener('kc-action', e => {
+    const { action } = e.detail || {};
+    if (action) handleAction(action, document.body, e);
+  });
+
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      openPalette();
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    closeModal();
+    route();
+  });
+
+  subscribe((event) => {
+    updateInboxBadge();
+  });
+}
+
+function init() {
+  initStore();
+  buildShell();
+  setupGlobalListeners();
+  route();
+}
+
+init();
