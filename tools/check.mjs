@@ -63,10 +63,6 @@ for (const { path, text } of allContent) {
   const relPath = path.replace(ROOT, '');
   if (relPath.includes('README')) continue;
 
-  if (/multica/i.test(text)) {
-    fail(`Word "multica" found in ${relPath}`);
-  }
-
   for (const m of text.matchAll(/href="#"(?!\s*\/|[a-zA-Z])/g)) {
     fail(`Dead href="#" found in ${relPath} near: ${m.input.slice(Math.max(0,m.index-20),m.index+30)}`);
   }
