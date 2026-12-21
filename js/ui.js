@@ -186,7 +186,7 @@ export function priorityIcon(priority) {
 }
 
 export function typeChip(type) {
-  const cls = { Dashboard: 'chip-blue', 'Form app': 'chip-green', Pipeline: 'chip-purple', Report: 'chip-orange', Question: 'chip-grey' };
+  const cls = { Dashboard: 'chip-blue', 'Form app': 'chip-green', Pipeline: 'chip-purple', Report: 'chip-rose', Question: 'chip-grey' };
   return `<span class="chip ${cls[type] || 'chip-grey'}">${escHtml(type)}</span>`;
 }
 

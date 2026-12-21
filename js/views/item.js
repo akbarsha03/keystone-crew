@@ -55,8 +55,8 @@ function activityItemHtml(act, state) {
 function previewChartSvg(title) {
   const chartTitle = title ? title.slice(0, 36) + (title.length > 36 ? '…' : '') : 'Preview';
   return `<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg" class="preview-chart">
-    <rect width="320" height="140" fill="#f0fdf8" rx="8"/>
-    <text x="12" y="18" font-size="10" fill="#0f766e" font-weight="600">${escHtml(chartTitle)}</text>
+    <rect width="320" height="140" fill="#fff7ed" rx="8"/>
+    <text x="12" y="18" font-size="10" fill="#ea580c" font-weight="600">${escHtml(chartTitle)}</text>
     <g transform="translate(12,26)">
       ${['EMEA','APAC','AMER','LATAM'].map((r, i) => {
         const actual = [78, 92, 65, 45][i];
@@ -64,12 +64,12 @@ function previewChartSvg(title) {
         const y = i * 24;
         return `<text x="0" y="${y + 12}" font-size="10" fill="#374151">${r}</text>
           <rect x="38" y="${y + 3}" width="${plan}" height="9" fill="#d1fae5" rx="2"/>
-          <rect x="38" y="${y + 3}" width="${actual}" height="9" fill="#0f766e" rx="2" opacity="0.85"/>
+          <rect x="38" y="${y + 3}" width="${actual}" height="9" fill="#ea580c" rx="2" opacity="0.85"/>
           <text x="${38 + plan + 4}" y="${y + 12}" font-size="9" fill="#6b7280">${actual}%</text>`;
       }).join('')}
     </g>
     <g transform="translate(12,124)">
-      <rect width="10" height="8" fill="#0f766e" rx="1"/><text x="14" y="8" font-size="9" fill="#6b7280">Actual</text>
+      <rect width="10" height="8" fill="#ea580c" rx="1"/><text x="14" y="8" font-size="9" fill="#6b7280">Actual</text>
       <rect x="60" width="10" height="8" fill="#d1fae5" rx="1"/><text x="74" y="8" font-size="9" fill="#6b7280">Plan</text>
     </g>
   </svg>`;

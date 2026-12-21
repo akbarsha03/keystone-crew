@@ -9,7 +9,7 @@ const CONNECTORS = [
     { id: 'gdrive', name: 'Google Drive', desc: 'Google Drive shared drives and folders', mono: 'GD', color: '#4285f4' },
     { id: 'box', name: 'Box', desc: 'Box enterprise content management', mono: 'BX', color: '#0061d5' },
     { id: 'website', name: 'Website / URL', desc: 'Crawl a public or internal web URL', mono: 'WW', color: '#6b7280' },
-    { id: 'fileupload', name: 'File upload', desc: 'Upload PDF, Word, Excel, or CSV files directly', mono: 'FU', color: '#0f766e' },
+    { id: 'fileupload', name: 'File upload', desc: 'Upload PDF, Word, Excel, or CSV files directly', mono: 'FU', color: '#ea580c' },
   ]},
   { group: 'Data platforms', items: [
     { id: 'databricks', name: 'Databricks Unity Catalog', desc: 'Tables, views, and metrics from Databricks', mono: 'DB', color: '#ff3621' },

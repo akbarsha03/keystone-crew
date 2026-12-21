@@ -42,10 +42,10 @@ function getUnreadCount() {
 
 function logoSvg() {
   return `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <path d="M14 2 L26 10 L26 22 L14 26 L2 22 L2 10 Z" fill="none" stroke="#0f766e" stroke-width="2.5"/>
-    <path d="M14 7 L20 11 L20 20 L14 23 L8 20 L8 11 Z" fill="#0f766e" opacity="0.2"/>
-    <path d="M14 7 L20 11 L20 20 L14 23 L8 20 L8 11 Z" fill="none" stroke="#0f766e" stroke-width="1.5"/>
-    <circle cx="14" cy="15" r="2.5" fill="#0f766e"/>
+    <path d="M14 2 L26 10 L26 22 L14 26 L2 22 L2 10 Z" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+    <path d="M14 7 L20 11 L20 20 L14 23 L8 20 L8 11 Z" fill="#ea580c" opacity="0.2"/>
+    <path d="M14 7 L20 11 L20 20 L14 23 L8 20 L8 11 Z" fill="none" stroke="#ea580c" stroke-width="1.5"/>
+    <circle cx="14" cy="15" r="2.5" fill="#ea580c"/>
   </svg>`;
 }
 
