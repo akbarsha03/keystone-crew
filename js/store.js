@@ -56,6 +56,10 @@ export function initStore() {
     _state = saved;
     if (!_state.skills) _state.skills = deepClone(buildSeed().skills);
     if (!_state.mcpServers) _state.mcpServers = deepClone(buildSeed().mcpServers);
+    if (!_state.items.some(i => 'published' in i)) {
+      const live = buildSeed().items.filter(i => i.published).map(i => i.id);
+      _state.items.forEach(i => { if (live.includes(i.id)) i.published = true; });
+    }
   } else {
     _state = deepClone(buildSeed());
     saveState();

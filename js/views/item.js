@@ -1,6 +1,7 @@
 import { getState, getItem, updateItem, addActivity, getCurrentUser } from '../store.js';
 import { escHtml, formatDate, formatRelative, avatarHtml, priorityIcon, typeChip, statusBadge, classificationBadge, showToast, renderMarkdown } from '../ui.js';
 import { simulateAgentReply, simulateRequestChanges } from '../sim.js';
+import { previewSectionHtml, appBodyHtml, appUrl, handlePreviewAction } from './preview.js';
 
 const STATUSES = ['backlog', 'ready', 'in-progress', 'blocked', 'in-review', 'done'];
 const STATUS_LABELS = { backlog: 'Backlog', ready: 'Ready', 'in-progress': 'In progress', blocked: 'Blocked', 'in-review': 'In review', done: 'Done' };
@@ -52,29 +53,6 @@ function activityItemHtml(act, state) {
     </div>`;
 }
 
-function previewChartSvg(title) {
-  const chartTitle = title ? title.slice(0, 36) + (title.length > 36 ? '…' : '') : 'Preview';
-  return `<svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg" class="preview-chart">
-    <rect width="320" height="140" fill="#fff7ed" rx="8"/>
-    <text x="12" y="18" font-size="10" fill="#ea580c" font-weight="600">${escHtml(chartTitle)}</text>
-    <g transform="translate(12,26)">
-      ${['EMEA','APAC','AMER','LATAM'].map((r, i) => {
-        const actual = [78, 92, 65, 45][i];
-        const plan = [85, 88, 80, 50][i];
-        const y = i * 24;
-        return `<text x="0" y="${y + 12}" font-size="10" fill="#374151">${r}</text>
-          <rect x="38" y="${y + 3}" width="${plan}" height="9" fill="#d1fae5" rx="2"/>
-          <rect x="38" y="${y + 3}" width="${actual}" height="9" fill="#ea580c" rx="2" opacity="0.85"/>
-          <text x="${38 + plan + 4}" y="${y + 12}" font-size="9" fill="#6b7280">${actual}%</text>`;
-      }).join('')}
-    </g>
-    <g transform="translate(12,124)">
-      <rect width="10" height="8" fill="#ea580c" rx="1"/><text x="14" y="8" font-size="9" fill="#6b7280">Actual</text>
-      <rect x="60" width="10" height="8" fill="#d1fae5" rx="1"/><text x="74" y="8" font-size="9" fill="#6b7280">Plan</text>
-    </g>
-  </svg>`;
-}
-
 export function renderItem(container, itemId) {
   const state = getState();
   const item = getItem(itemId);
@@ -118,6 +96,7 @@ export function renderItem(container, itemId) {
           <div class="item-desc" id="item-desc-display">${escHtml(item.description) || '<em class="muted">No description yet.</em>'}</div>
           <button class="btn btn-ghost btn-sm" data-action="item-edit-desc" data-item-id="${escHtml(item.id)}" aria-label="Edit description">✎ Edit</button>
         </div>
+        ${previewSectionHtml(item)}
         <div class="item-section">
           <div class="section-label">Checklist</div>
           <div class="checklist" id="item-checklist">
@@ -136,18 +115,6 @@ export function renderItem(container, itemId) {
             ${activity.map(a => activityItemHtml(a, state)).join('') || '<p class="muted">No activity yet.</p>'}
           </div>
         </div>
-
-        ${item.previewAttached ? `
-        <div class="item-section">
-          <div class="section-label">Preview</div>
-          <div class="preview-card">
-            ${previewChartSvg(item.title)}
-            <div class="preview-card-footer">
-              <span class="muted">v3 · generated 2m ago</span>
-              <button class="btn btn-secondary btn-sm" data-action="item-open-preview" data-item-id="${escHtml(item.id)}">Open preview</button>
-            </div>
-          </div>
-        </div>` : ''}
 
         ${item.knowledgeSources.length ? `
         <div class="item-section">
@@ -328,6 +295,7 @@ export function handleItemAction(action, el, event) {
   if (action === 'item-set-type' && item) {
     updateItem(itemId, { type: el.value });
     showToast('Type updated', 'success');
+    renderItem(container, itemId);
     return true;
   }
 
@@ -527,18 +495,13 @@ export function handleItemAction(action, el, event) {
   if (action === 'item-open-preview' && item) {
     const { openModal } = window.__kcUI;
     openModal(`
-      <div class="modal-header"><h2>${escHtml(item.key)} — Preview</h2><button class="modal-close" data-action="modal-close" aria-label="Close">✕</button></div>
+      <div class="modal-header"><h2>${escHtml(item.title)}</h2><button class="modal-close" data-action="modal-close" aria-label="Close">✕</button></div>
       <div class="modal-body">
-        <div class="preview-modal-chart">
-          ${previewChartSvg(item.title)}
-        </div>
-        <p class="muted" style="text-align:center;margin-top:12px;">This is a generated preview attached by the Builder agent. Open the full app to interact.</p>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-action="modal-close">Close</button>
+        <div class="app-url">${escHtml(appUrl(item))}</div>
+        ${appBodyHtml(item)}
       </div>`, { label: 'Preview', wide: true });
     return true;
   }
 
-  return false;
+  return handlePreviewAction(action, el, () => renderItem(container, itemId));
 }

@@ -3,6 +3,7 @@ import { showToast, openModal, closeModal, openDrawer, closeDrawer, openPalette,
 
 import { renderBoard, handleBoardAction } from './views/board.js';
 import { renderItem, handleItemAction } from './views/item.js';
+import { handlePreviewSubmit } from './views/preview.js';
 import { renderInbox, handleInboxAction } from './views/inbox.js';
 import { renderMyWork, handleMyWorkAction } from './views/mywork.js';
 import { renderAgents, renderAgentDetail, handleAgentsAction } from './views/agents.js';
@@ -415,6 +416,10 @@ function setupGlobalListeners() {
         el._debounce = setTimeout(() => handleAction(action, el, e), 250);
       }
     }
+  });
+
+  document.addEventListener('submit', e => {
+    if (handlePreviewSubmit(e.target)) e.preventDefault();
   });
 
   document.addEventListener('kc-action', e => {

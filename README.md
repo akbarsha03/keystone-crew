@@ -10,7 +10,7 @@ A Knowledge area holds the context agents use — documents, data schemas, metri
 |---|---|
 | **Inbox** | Feed of events for the current user: review requests, agent questions, blockers, sync failures |
 | **Board** | Kanban board with columns Backlog → Done; drag-and-drop cards, filters, list view, quick add |
-| **Item detail** | Full item page with inline edit, checklist, activity timeline, agent-step log, preview, and meta panel; "Ask first" approval banner for MCP tool calls |
+| **Item detail** | Full item page with inline edit, checklist, activity timeline, agent-step log, and meta panel; working preview of the built app (form or chatbot) on a sandbox URL with one-click Publish; "Ask first" approval banner for MCP tool calls |
 | **New request** | Modal to create a work item; a simulated agent run picks it up and carries it to In review |
 | **My work** | Items assigned to me and items awaiting my review, with quick status changes |
 | **Agents** | Grid of AI agents with status, stats, budget bar, skill/MCP counts; detail page with editable instructions, attached skills, MCP & tool policy overrides, and run history |

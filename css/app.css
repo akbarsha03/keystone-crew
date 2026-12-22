@@ -427,11 +427,30 @@ body.modal-open { overflow: hidden; }
 .checklist-item label { font-size: 13px; cursor: pointer; }
 .checklist-item label.done { text-decoration: line-through; color: var(--text-muted); }
 
-.preview-card { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; max-height: 220px; }
-.preview-chart { width: 100%; height: auto; display: block; max-height: 180px; }
-.preview-card-footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--border); }
-.preview-modal-chart { width: 100%; }
-.preview-modal-chart svg { width: 100%; height: auto; }
+/* App preview (sandbox) */
+.app-preview { border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; }
+.app-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: var(--surface-raised); border-bottom: 1px solid var(--border); }
+.app-url { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.app-body { padding: 20px; }
+.app-note { padding: 8px 12px; border-top: 1px solid var(--border); font-size: 12px; }
+.app-pending { border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: 24px; text-align: center; }
+.app-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.app-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; color: var(--text-secondary); min-width: 0; }
+.app-field-wide { grid-column: 1 / -1; }
+.app-check { flex-direction: row; align-items: center; gap: 8px; }
+.app-check input { width: 16px; height: 16px; accent-color: var(--accent-text); }
+.app-chat { display: flex; flex-direction: column; gap: 12px; }
+.modal-body .app-url { margin-bottom: 16px; }
+.chat-log { display: flex; flex-direction: column; gap: 10px; min-height: 160px; max-height: 340px; overflow-y: auto; }
+.chat-msg { max-width: 85%; padding: 9px 12px; border-radius: var(--radius-lg); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-bot { align-self: flex-start; background: var(--surface-hover); }
+.chat-user { align-self: flex-end; background: var(--accent-light); }
+.chat-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.chat-table th, .chat-table td { text-align: left; padding: 5px 14px 5px 0; border-top: 1px solid var(--border-strong); }
+.chat-table th { border-top: none; color: var(--text-muted); font-weight: 600; }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-suggestions .btn { white-space: normal; text-align: left; }
+.chat-input { display: flex; gap: 8px; }
 
 .ks-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .timeline { display: flex; flex-direction: column; gap: 0; max-height: 400px; overflow-y: auto; }
